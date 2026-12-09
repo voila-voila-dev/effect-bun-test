@@ -474,6 +474,7 @@ export const layer = <R, E>(
     readonly memoMap?: Layer.MemoMap
     readonly timeout?: Duration.Input
     readonly excludeTestServices?: boolean
+    readonly buildPerTest?: boolean
   }
 ): {
   (f: (it: BunTest.BunTest.MethodsNonLive<R>) => void): void
@@ -492,6 +493,7 @@ export const layer = <R, E>(
     ? layer_ as Layer.Layer<R, E>
     : Layer.provideMerge(layer_, TestEnv)
   const memoMap = options?.memoMap ?? Effect.runSync(Layer.makeMemoMap)
+  const buildPerTest = options?.buildPerTest ?? false
   const scope = Effect.runSync(Scope.make())
   const contextEffect = Layer.buildWithMemoMap(withTestEnv, memoMap, scope).pipe(
     Effect.orDie,
@@ -507,27 +509,37 @@ export const layer = <R, E>(
     return runPromise(Scope.close(scope, Exit.void)) as Promise<void>
   }
 
+  // A per-test block builds the layer for each test into its own fork of the
+  // memo map, so the test reuses the services of enclosing blocks and releases
+  // the rest when it finishes. A build failure fails that test alone, and the
+  // test's own timeout covers the build.
+  const provide = <A, E2>(effect: Effect.Effect<A, E2, R>): Effect.Effect<A, E2> =>
+    buildPerTest
+      ? Effect.scopedWith((testScope) =>
+        Layer.buildWithMemoMap(withTestEnv, Layer.forkMemoMapUnsafe(memoMap), testScope).pipe(
+          Effect.orDie,
+          Effect.flatMap((context) => Effect.provide(effect, context))
+        )
+      )
+      : Effect.flatMap(contextEffect, (context) => Effect.provide(effect, context))
+
   const makeIt = (it: BunTest.Collector): BunTest.BunTest.MethodsNonLive<R> =>
     extendApi(it, {
-      effect: makeTester<R | Scope.Scope>(
-        (effect) =>
-          Effect.flatMap(contextEffect, (context) =>
-            effect.pipe(
-              Effect.scoped,
-              Effect.provide(context)
-            )),
-        it
-      ),
+      effect: makeTester<R | Scope.Scope>((effect) => provide(Effect.scoped(effect)), it),
       prop,
       flakyTest,
       layer<R2, E2>(nestedLayer: Layer.Layer<R2, E2, R>, options?: {
         readonly concurrent?: boolean
         readonly timeout?: Duration.Input
+        readonly buildPerTest?: boolean
       }) {
         return layer(Layer.provideMerge(nestedLayer, withTestEnv), {
           ...options,
           memoMap: Layer.forkMemoMapUnsafe(memoMap),
-          excludeTestServices
+          excludeTestServices,
+          // The services of a per-test block only exist during a test, so
+          // blocks nested in it are built per test as well.
+          buildPerTest: buildPerTest || options?.buildPerTest === true
         })
       }
     }) as BunTest.BunTest.MethodsNonLive<R>
@@ -537,6 +549,8 @@ export const layer = <R, E>(
     : undefined
 
   const registerHooks = () => {
+    // A per-test block shares nothing to build or release.
+    if (buildPerTest) return
     beforeAll(
       () => runPromise(Effect.asVoid(contextEffect)) as Promise<void>,
       timeoutMs
