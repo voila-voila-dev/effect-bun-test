@@ -267,6 +267,7 @@ export namespace BunTest {
     readonly layer: <R2, E>(layer: Layer.Layer<R2, E, R>, options?: {
       readonly concurrent?: boolean
       readonly timeout?: Duration.Input
+      readonly buildPerTest?: boolean
     }) => {
       (f: (it: BunTest.MethodsNonLive<R | R2>) => void): void
       (
@@ -312,6 +313,7 @@ export namespace BunTest {
       readonly memoMap?: Layer.MemoMap
       readonly timeout?: Duration.Input
       readonly excludeTestServices?: boolean
+      readonly buildPerTest?: boolean
     }) => {
       (f: (it: BunTest.MethodsNonLive<R | R2>) => void): void
       (
@@ -346,6 +348,13 @@ export const live: BunTest.Tester<Scope.Scope> = internal.live
  * Share a `Layer` between multiple tests, optionally wrapping the tests in a
  * `describe` block if a name is provided.
  *
+ * Pass `buildPerTest: true` to build the layer once per test instead of once
+ * per block: each test gets new services, released when it finishes, while
+ * services from an enclosing `layer` block stay shared. A build failure fails
+ * only that test, and blocks nested in a per-test block are built per test as
+ * well. `timeout` has no effect on a per-test block, whose build counts
+ * against the test's own timeout.
+ *
  * @since 4.0.0
  *
  * ```ts
@@ -372,6 +381,7 @@ export const layer: <R, E>(
     readonly memoMap?: Layer.MemoMap
     readonly timeout?: Duration.Input
     readonly excludeTestServices?: boolean
+    readonly buildPerTest?: boolean
   }
 ) => {
   (f: (it: BunTest.MethodsNonLive<R>) => void): void

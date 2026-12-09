@@ -64,8 +64,9 @@ bun test
 - `it.live` — same, against the live services
 - `it.effect.skip / .only / .skipIf / .runIf / .fails / .each / .prop`
 - `layer(myLayer)(...)` — share a memoized `Layer` across tests, with nested
-  `it.layer` and automatic release; `excludeTestServices` supported, and
-  `concurrent` runs a named block's tests concurrently (`describe.concurrent`)
+  `it.layer` and automatic release; `excludeTestServices` supported,
+  `concurrent` runs a named block's tests concurrently (`describe.concurrent`),
+  and `buildPerTest` builds the layer once per test instead of once per block
 - `it.prop` / `it.effect.prop` / `it.live.prop` — property testing via
   `effect/Arbitrary`, accepting `Schema` or `Arbitrary` inputs; pass
   `{ arbitrary: { runs, seed, … } }` as the options to tune the check
