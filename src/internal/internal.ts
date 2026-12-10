@@ -454,7 +454,14 @@ export const prop: BunTest.BunTest.Methods["prop"] = (name, arbitraries, self, t
       return runCheck(
         ctx,
         arbitrary,
-        (values) => (self(values as any, ctx) as unknown) !== false,
+        (values) => {
+          const result: unknown = self(values as any, ctx)
+          // As `@effect/vitest` 4.2: an Effect returned here would never run.
+          if (result !== undefined && typeof result !== "boolean") {
+            throw new TypeError("it.prop callbacks must return boolean or void. Use it.effect.prop for Effect callbacks.")
+          }
+          return result !== false
+        },
         checkOptions(timeout)
       )
     },

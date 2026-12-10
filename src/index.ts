@@ -280,8 +280,8 @@ export namespace BunTest {
      *
      * **Details**
      *
-     * Returning `false` or throwing falsifies the property and triggers shrinking. A callback that returns normally
-     * without returning `false` passes for that generated input.
+     * Returning `false` or throwing falsifies the property and triggers shrinking. Returning `true` or `undefined`
+     * passes for that generated input. Other return values are rejected; use `it.effect.prop` for Effect callbacks.
      *
      * @since 4.0.0
      */
@@ -293,7 +293,7 @@ export namespace BunTest {
           [K in keyof Arbs]: ArbitraryValue<Arbs[K]>
         },
         ctx: TestContext
-      ) => void,
+      ) => boolean | void,
       timeout?:
         | number
         | TestOptions & {
