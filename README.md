@@ -111,4 +111,5 @@ The `0.112.x` line targeted `effect@4.0.0-rc.112`. Moving from it:
 
 ## License
 
-MIT
+MIT. Parts of `src/` are ported from `@effect/vitest`, also MIT; its notice is
+in [LICENSE](./LICENSE).
