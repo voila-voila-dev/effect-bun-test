@@ -338,6 +338,8 @@ describe("property failures", () => {
   let interruptedRuns = 0
   let timeoutPropertyStarted = false
   let timeoutPropertyReleased = false
+  let effectReturningRuns = 0
+  let effectReturningRan = false
 
   afterAll(() => {
     assert.deepStrictEqual(pureDefectValues, [8, 1])
@@ -345,7 +347,23 @@ describe("property failures", () => {
     assert.strictEqual(interruptedRuns, 1)
     assert.isTrue(timeoutPropertyStarted)
     assert.isTrue(timeoutPropertyReleased)
+    // The callback ran and was refused: its Effect never did.
+    assert.isTrue(effectReturningRuns > 0)
+    assert.isFalse(effectReturningRan)
   })
+
+  it.prop(
+    "refuses a callback that returns an Effect, as @effect/vitest does",
+    [Input],
+    // @ts-expect-error: a property returns a boolean or nothing (`it.effect.prop` takes Effects)
+    () => {
+      effectReturningRuns++
+      return Effect.sync(() => {
+        effectReturningRan = true
+      })
+    },
+    { fails: true, arbitrary: { runs: 1, seed: "assertion-shrink" } }
+  )
 
   it.prop(
     "shrinks synchronous defects",
