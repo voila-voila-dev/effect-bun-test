@@ -81,7 +81,9 @@ Bun's own test timeout fails the test but cannot stop the Effect running
 behind it, so finalizers would never run. The wrapper owns the timeout
 instead: when it fires, the test context's `AbortSignal` aborts, the fiber is
 interrupted, and its finalizers run — Bun keeps a slightly larger timeout as a
-backstop.
+backstop. The test then fails with "Test timed out after Nms" (ahead of any
+defect its finalizers raised, which are logged too); only a fiber that takes
+more than a second more to stop shows Bun's own timeout message.
 
 ```ts
 it.effect("cleans up on timeout", () =>

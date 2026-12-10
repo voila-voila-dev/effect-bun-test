@@ -229,32 +229,45 @@ export const defaultApi: BunTest.Collector = Object.assign(baseCollector, {
 // Effect runner
 // ----------------------------------------------------------------------------
 
-const runPromise: <E, A>(
-  _: Effect.Effect<A, E, never>,
-  ctx?: BunTest.TestContext | undefined
-) => Promise<A> = Effect.fnUntraced(
-  function*<E, A>(effect: Effect.Effect<A, E>, _ctx?: BunTest.TestContext) {
-    const exit = yield* Effect.exit(effect)
-    if (Exit.isFailure(exit)) {
-      const errors = Cause.prettyErrors(exit.cause)
-      for (let i = 0; i < errors.length; i++) {
-        yield* Effect.logError(errors[i])
-      }
+/**
+ * Runs a test's Effect. As in `@effect/vitest` 4.2, only the test itself is
+ * interruptible, so once the signal aborts, its failures and the defects its
+ * finalizers raise are still logged. Under Vitest, Vitest's own timeout error
+ * fails a timed-out test; here the wrapper owns the timeout, so a test its
+ * signal's abort interrupted fails with the abort's reason instead ("Test timed
+ * out after Nms"), ahead of any defect raised meanwhile.
+ */
+const runPromise = <E, A>(effect: Effect.Effect<A, E>, ctx?: BunTest.TestContext): Promise<A> =>
+  Effect.runPromise(
+    Effect.uninterruptibleMask((restore) =>
+      Effect.gen(function*() {
+        const exit = yield* Effect.exit(restore(effect))
+        if (Exit.isSuccess(exit)) return exit.value
+        const aborted = ctx !== undefined && ctx.signal.aborted && Cause.hasInterrupts(exit.cause)
+        const cause: Cause.Cause<E> = aborted
+          ? Cause.fromReasons([
+            Cause.makeDieReason(ctx.signal.reason),
+            ...exit.cause.reasons.filter((reason) => !Cause.isInterruptReason(reason))
+          ])
+          : exit.cause
+        const errors = Cause.prettyErrors(cause)
+        for (let i = 0; i < errors.length; i++) {
+          yield* Effect.logError(errors[i])
+        }
+        return yield* Effect.failCause(cause)
+      })
+    ),
+    { signal: ctx?.signal }
+  ).then(
+    async (value) => {
+      if (ctx !== undefined) await flush(ctx, false)
+      return value
+    },
+    async (error) => {
+      if (ctx !== undefined) await flush(ctx, true)
+      throw error
     }
-    return yield* exit
-  },
-  (effect, _, ctx) =>
-    Effect.runPromise(effect, { signal: ctx?.signal }).then(
-      async (value) => {
-        if (ctx !== undefined) await flush(ctx, false)
-        return value
-      },
-      async (error) => {
-        if (ctx !== undefined) await flush(ctx, true)
-        throw error
-      }
-    )
-)
+  )
 
 /** @internal */
 const runTest = (ctx?: BunTest.TestContext) => <E, A>(effect: Effect.Effect<A, E>) => runPromise(effect, ctx)
