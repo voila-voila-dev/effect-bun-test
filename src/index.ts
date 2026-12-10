@@ -29,10 +29,40 @@ import * as bt from "bun:test"
 export const afterAll = bt.afterAll
 /** @since 4.0.0 */
 export const afterEach = bt.afterEach
-/** @since 4.0.0 */
-export const beforeAll = bt.beforeAll
-/** @since 4.0.0 */
-export const beforeEach = bt.beforeEach
+/**
+ * Bun's `beforeAll`, which also runs a hook that returns an Effect, as
+ * `@effect/vitest`'s does: in a scope of its own, closed after the suite. The
+ * Effect must not require any other services. A cleanup function the hook
+ * returns, or its Effect succeeds with, runs then too, as in Vitest.
+ *
+ * The scope closes at the hook's place among the suite's `afterAll` hooks,
+ * which Bun runs in the order they were registered; Vitest closes it after
+ * them all. An Effect that outlives the hook's timeout is interrupted when
+ * the scope closes, not when the timeout fires.
+ *
+ * @since 4.0.0
+ */
+export const beforeAll: (
+  fn: (() => unknown) | ((done: (error?: unknown) => void) => void),
+  options?: number | { readonly timeout?: number }
+) => void = internal.effectBeforeAll
+/**
+ * Bun's `beforeEach`, which also runs a hook that returns an Effect, as
+ * `@effect/vitest`'s does: in a scope of its own, closed after the test and its
+ * `afterEach` hooks. The Effect must not require any other services. A cleanup
+ * function the hook returns, or its Effect succeeds with, runs then too, as in
+ * Vitest.
+ *
+ * In a concurrent test, where Bun allows no `onTestFinished`, the scope closes
+ * after the suite instead. An Effect that outlives the hook's timeout is
+ * interrupted when the scope closes, not when the timeout fires.
+ *
+ * @since 4.0.0
+ */
+export const beforeEach: (
+  fn: (() => unknown) | ((done: (error?: unknown) => void) => void),
+  options?: number | { readonly timeout?: number }
+) => void = internal.effectBeforeEach
 /** @since 4.0.0 */
 export const describe = bt.describe
 /** @since 4.0.0 */

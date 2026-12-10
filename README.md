@@ -70,6 +70,9 @@ bun test
   `effect/Arbitrary`, accepting `Schema` or `Arbitrary` inputs; pass
   `{ arbitrary: { runs, seed, … } }` as the options to tune the check
 - `flakyTest` — retry an Effect test for up to a timeout
+- `beforeAll` / `beforeEach` — also run a hook that returns an Effect, in a
+  scope closed after the suite or the test; a returned cleanup function runs
+  then too
 - `@voila.dev/effect-bun-test/utils` — the `@effect/vitest/utils` assertion
   helpers (`assertSome`, `assertSuccess`, `assertExitFailure`, …)
 - `assert` — a chai-flavoured assertion object covering what Effect suites use
@@ -94,6 +97,12 @@ it.effect("cleans up on timeout", () =>
 - **`addEqualityTesters`** is a no-op — `bun:test`'s `expect` does not expose
   `addEqualityTesters`. Compare `Equal` values with `Equal.equals` or the
   `/utils` helpers.
+- **Hook scopes** — a `beforeAll` hook's scope closes at the hook's place among
+  the suite's `afterAll` hooks, which Bun runs in the order they were
+  registered; `@effect/vitest` closes it after them all. In a concurrent test,
+  a `beforeEach` hook's scope closes after the suite, not after the test. A
+  hook's Effect that outlives the hook's timeout is interrupted when its scope
+  closes, not when the timeout fires.
 - **`TestContext`** — Bun doesn't pass a context object to test functions, so
   the wrapper synthesises one (`signal`, `onTestFinished`, `onTestFailed`).
 
