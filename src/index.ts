@@ -81,7 +81,7 @@ export const assert: {
   readonly isUndefined: <A>(a: A | undefined) => void
   readonly throws: (thunk: () => void, error?: Error | ((u: unknown) => undefined)) => void
   readonly doesNotThrow: (thunk: () => void, message?: string) => void
-  readonly ok: (self: unknown, message?: string) => void
+  readonly ok: (value: unknown, message?: string) => asserts value
 } = Object.assign(assertTruthy, {
   fail: utils.fail,
   strictEqual: utils.strictEqual,
@@ -96,7 +96,7 @@ export const assert: {
   isUndefined: utils.assertUndefined,
   throws: utils.throws,
   doesNotThrow: utils.doesNotThrow,
-  ok: utils.assertTrue
+  ok: assertTruthy
 })
 
 /**
