@@ -26,6 +26,18 @@ it("throwsAsync fails when the promise resolves", async () => {
   await expect(testAssert.throwsAsync(() => Promise.resolve())).rejects.toThrow()
 })
 
+it("assert is callable, as chai's assert(value, message)", () => {
+  assert(1 + 1 === 2, "math works")
+  assert("non-empty")
+  expect(() => assert(0, "zero is falsy")).toThrow("zero is falsy")
+})
+
+it("assert.ok checks truthiness, as chai's does", () => {
+  assert.ok(1)
+  assert.ok("non-empty")
+  expect(() => assert.ok("", "empty is falsy")).toThrow("empty is falsy")
+})
+
 // each
 
 it.effect.each([1, 2, 3])(

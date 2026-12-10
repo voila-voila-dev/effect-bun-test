@@ -17,6 +17,7 @@ import * as internal from "./internal/internal.ts"
 import * as utils from "./utils.ts"
 
 import * as bt from "bun:test"
+import * as nodeAssert from "node:assert"
 
 /**
  * Re-exported primitives from Bun's built-in test runner.
@@ -48,14 +49,25 @@ export const spyOn = bt.spyOn
 /** @since 4.0.0 */
 export const test = bt.test
 
+// chai's `assert(value, message)`: fails when `value` is falsy.
+function assertTruthy(value: unknown, message?: string): asserts value {
+  if (message !== undefined) {
+    nodeAssert.ok(value, message)
+  } else {
+    nodeAssert.ok(value)
+  }
+}
+
 /**
  * A chai-flavoured `assert` covering the surface `@effect/vitest` re-exports
  * from Vitest, so suites using `assert.strictEqual`, `assert.include`, … port
- * unchanged.
+ * unchanged. Like chai's, it is also callable: `assert(value, message)` fails
+ * when `value` is falsy.
  *
  * @since 4.0.0
  */
 export const assert: {
+  (value: unknown, message?: string): asserts value
   readonly fail: (message: string) => void
   readonly strictEqual: <A>(actual: A, expected: A, message?: string) => void
   readonly deepStrictEqual: <A>(actual: A, expected: A, message?: string) => void
@@ -69,8 +81,8 @@ export const assert: {
   readonly isUndefined: <A>(a: A | undefined) => void
   readonly throws: (thunk: () => void, error?: Error | ((u: unknown) => undefined)) => void
   readonly doesNotThrow: (thunk: () => void, message?: string) => void
-  readonly ok: (self: unknown, message?: string) => void
-} = {
+  readonly ok: (value: unknown, message?: string) => asserts value
+} = Object.assign(assertTruthy, {
   fail: utils.fail,
   strictEqual: utils.strictEqual,
   deepStrictEqual: utils.deepStrictEqual,
@@ -84,8 +96,8 @@ export const assert: {
   isUndefined: utils.assertUndefined,
   throws: utils.throws,
   doesNotThrow: utils.doesNotThrow,
-  ok: utils.assertTrue
-}
+  ok: assertTruthy
+})
 
 /**
  * A stand-in for Vitest's `TestContext`. Bun's test runner doesn't pass a
