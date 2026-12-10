@@ -73,7 +73,8 @@ bun test
 - `@voila.dev/effect-bun-test/utils` — the `@effect/vitest/utils` assertion
   helpers (`assertSome`, `assertSuccess`, `assertExitFailure`, …)
 - `assert` — a chai-flavoured assertion object covering what Effect suites use
-  from Vitest's re-exported `assert`
+  from Vitest's re-exported `assert`, including chai's `isNull`, `lengthOf`,
+  `deepInclude`, `sameMembers`, `isAbove`, … with chai's failure messages
 
 ### Timeouts actually interrupt fibers
 
