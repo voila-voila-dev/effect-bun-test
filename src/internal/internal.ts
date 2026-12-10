@@ -47,7 +47,7 @@ const bunTest = test as unknown as BunTestApi
 
 /**
  * `bun:test`'s `%s`-style title interpolation, reimplemented for the chained
- * registrars (`skip.each`) that Bun does not expose natively.
+ * registrars (`skip.each`, `for`) that Bun does not expose natively.
  */
 const formatEachName = (name: string, value: unknown, index: number): string => {
   const values = Array.isArray(value) ? value : [value]
@@ -221,6 +221,28 @@ export const defaultApi: BunTest.Collector = Object.assign(baseCollector, {
       (value) => withContext((ctx) => fn(value, ctx))(),
       toBunOptions(options)
     )
+  },
+  // Vitest's `test.for`: each case passed whole, then the test context; its
+  // title formatted from the case's items, as Vitest's is. Each case registers
+  // as a plain test does, so the options' flags (`skip`, `fails`, …) apply.
+  for: <T>(cases: ReadonlyArray<T>) => {
+    type Fn = (value: T, ctx: BunTest.TestContext) => unknown
+    function register(name: string, fn: Fn, options?: number | BunTest.TestOptions): void
+    function register(name: string, options: BunTest.TestOptions, fn: Fn): void
+    function register(
+      name: string,
+      second: BunTest.TestOptions | Fn,
+      third?: Fn | number | BunTest.TestOptions
+    ): void {
+      const [fn, options] = typeof second === "function"
+        ? [second, typeof third === "function" ? undefined : third]
+        : [typeof third === "function" ? third : undefined, second]
+      if (fn === undefined) throw new TypeError("it.for needs a test function")
+      cases.forEach((value, index) => {
+        baseCollector(formatEachName(name, value, index), (ctx) => fn(value, ctx), options)
+      })
+    }
+    return register
   },
   describe
 })

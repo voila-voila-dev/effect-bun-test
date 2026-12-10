@@ -153,6 +153,19 @@ export interface TestEach {
 }
 
 /**
+ * A parameterized test registrar, mirroring Vitest's `test.for`: each case is
+ * passed whole, followed by the test context.
+ *
+ * @since 4.0.0
+ */
+export interface TestFor {
+  <T>(cases: ReadonlyArray<T>): {
+    (name: string, fn: (value: T, ctx: TestContext) => unknown | Promise<unknown>, options?: number | TestOptions): void
+    (name: string, options: TestOptions, fn: (value: T, ctx: TestContext) => unknown | Promise<unknown>): void
+  }
+}
+
+/**
  * The full test collector surface: the callable registrar plus the chained
  * helpers (`skip`, `only`, `each`, `describe`, ...).
  *
@@ -166,6 +179,7 @@ export interface Collector extends TestCollectorCallable {
   readonly runIf: (condition: unknown) => TestCollectorCallable
   readonly fails: TestCollectorCallable
   readonly each: TestEach
+  readonly for: TestFor
   readonly describe: typeof bt.describe
 }
 
