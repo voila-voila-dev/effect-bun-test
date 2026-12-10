@@ -139,15 +139,54 @@ export interface TestCollectorCallable {
   ): void
 }
 
+// Vitest's: the arguments a readonly tuple case (`as const`) spreads into.
+type ExtractEachCallbackArgs<T extends ReadonlyArray<any>> = {
+  1: [T[0]]
+  2: [T[0], T[1]]
+  3: [T[0], T[1], T[2]]
+  4: [T[0], T[1], T[2], T[3]]
+  5: [T[0], T[1], T[2], T[3], T[4]]
+  6: [T[0], T[1], T[2], T[3], T[4], T[5]]
+  7: [T[0], T[1], T[2], T[3], T[4], T[5], T[6]]
+  8: [T[0], T[1], T[2], T[3], T[4], T[5], T[6], T[7]]
+  9: [T[0], T[1], T[2], T[3], T[4], T[5], T[6], T[7], T[8]]
+  10: [T[0], T[1], T[2], T[3], T[4], T[5], T[6], T[7], T[8], T[9]]
+  fallback: Array<T extends ReadonlyArray<infer U> ? U : any>
+}[
+  T extends Readonly<[any]> ? 1
+    : T extends Readonly<[any, any]> ? 2
+    : T extends Readonly<[any, any, any]> ? 3
+    : T extends Readonly<[any, any, any, any]> ? 4
+    : T extends Readonly<[any, any, any, any, any]> ? 5
+    : T extends Readonly<[any, any, any, any, any, any]> ? 6
+    : T extends Readonly<[any, any, any, any, any, any, any]> ? 7
+    : T extends Readonly<[any, any, any, any, any, any, any, any]> ? 8
+    : T extends Readonly<[any, any, any, any, any, any, any, any, any]> ? 9
+    : T extends Readonly<[any, any, any, any, any, any, any, any, any, any]> ? 10
+    : "fallback"
+]
+
 /**
- * A parameterized test registrar, mirroring `test.each`.
+ * A parameterized test registrar, mirroring Vitest's `test.each`: when every
+ * case is an array, each is spread into the test function's arguments;
+ * otherwise each case is passed whole. The test gets no context.
  *
  * @since 4.0.0
  */
 export interface TestEach {
+  <T extends Array<any> | [any]>(cases: ReadonlyArray<T>): (
+    name: string,
+    fn: (...args: T) => unknown | Promise<unknown>,
+    options?: number | TestOptions
+  ) => void
+  <T extends ReadonlyArray<any>>(cases: ReadonlyArray<T>): (
+    name: string,
+    fn: (...args: ExtractEachCallbackArgs<T>) => unknown | Promise<unknown>,
+    options?: number | TestOptions
+  ) => void
   <T>(cases: ReadonlyArray<T>): (
     name: string,
-    fn: (value: T, ctx: TestContext) => unknown | Promise<unknown>,
+    fn: (...args: Array<T>) => unknown | Promise<unknown>,
     options?: number | TestOptions
   ) => void
 }

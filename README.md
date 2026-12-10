@@ -63,6 +63,8 @@ bun test
 - `it.effect` — runs the test under `TestClock` + `TestConsole`, in a `Scope`
 - `it.live` — same, against the live services
 - `it.effect.skip / .only / .skipIf / .runIf / .fails / .each / .prop`
+- `it.each` — Vitest's `test.each`: each case spread into the test's
+  arguments when every case is an array, else passed whole; no test context
 - `layer(myLayer)(...)` — share a memoized `Layer` across tests, with nested
   `it.layer` and automatic release; `excludeTestServices` supported, and
   `concurrent` runs a named block's tests concurrently (`describe.concurrent`)
