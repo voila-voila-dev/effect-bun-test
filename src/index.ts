@@ -13,6 +13,7 @@ import type * as Layer from "effect/Layer"
 import type * as Schema from "effect/Schema"
 import type * as Scope from "effect/Scope"
 import type * as Arbitrary from "effect/Arbitrary"
+import * as chai from "./internal/chai.ts"
 import * as internal from "./internal/internal.ts"
 import * as utils from "./utils.ts"
 
@@ -51,7 +52,10 @@ export const test = bt.test
 /**
  * A chai-flavoured `assert` covering the surface `@effect/vitest` re-exports
  * from Vitest, so suites using `assert.strictEqual`, `assert.include`, … port
- * unchanged.
+ * unchanged. The chai methods (`isNull`, `lengthOf`, `deepInclude`,
+ * `sameMembers`, …) fail with chai's messages. Unlike chai, deep comparisons
+ * check prototypes: a class instance and a plain object with the same fields
+ * are not deeply equal.
  *
  * @since 4.0.0
  */
@@ -70,6 +74,29 @@ export const assert: {
   readonly throws: (thunk: () => void, error?: Error | ((u: unknown) => undefined)) => void
   readonly doesNotThrow: (thunk: () => void, message?: string) => void
   readonly ok: (self: unknown, message?: string) => void
+  readonly equal: <A>(actual: A, expected: A, message?: string) => void
+  readonly notStrictEqual: <A>(actual: A, expected: A, message?: string) => void
+  readonly deepEqual: <A>(actual: A, expected: A, message?: string) => void
+  readonly isNull: (value: unknown, message?: string) => asserts value is null
+  readonly isNotNull: <A>(value: A, message?: string) => asserts value is Exclude<A, null>
+  readonly isArray: (value: unknown, message?: string) => void
+  readonly lengthOf: (
+    value: { readonly length: number } | { readonly size: number },
+    length: number,
+    message?: string
+  ) => void
+  readonly isEmpty: (value: unknown, message?: string) => void
+  readonly isNotEmpty: (value: unknown, message?: string) => void
+  readonly isAbove: (value: number | Date, bound: number | Date, message?: string) => void
+  readonly isAtLeast: (value: number | Date, bound: number | Date, message?: string) => void
+  readonly isBelow: (value: number | Date, bound: number | Date, message?: string) => void
+  readonly isAtMost: (value: number | Date, bound: number | Date, message?: string) => void
+  readonly notInclude: (haystack: string | object, needle: unknown, message?: string) => void
+  readonly deepInclude: (haystack: string | object, needle: unknown, message?: string) => void
+  readonly notProperty: (value: unknown, property: PropertyKey, message?: string) => void
+  readonly includeMembers: <A>(superset: ReadonlyArray<A>, subset: ReadonlyArray<A>, message?: string) => void
+  readonly sameMembers: <A>(actual: ReadonlyArray<A>, expected: ReadonlyArray<A>, message?: string) => void
+  readonly sameDeepMembers: <A>(actual: ReadonlyArray<A>, expected: ReadonlyArray<A>, message?: string) => void
 } = {
   fail: utils.fail,
   strictEqual: utils.strictEqual,
@@ -84,7 +111,26 @@ export const assert: {
   isUndefined: utils.assertUndefined,
   throws: utils.throws,
   doesNotThrow: utils.doesNotThrow,
-  ok: utils.assertTrue
+  ok: utils.assertTrue,
+  equal: chai.equal,
+  notStrictEqual: chai.notStrictEqual,
+  deepEqual: chai.deepEqual,
+  isNull: chai.isNull,
+  isNotNull: chai.isNotNull,
+  isArray: chai.isArray,
+  lengthOf: chai.lengthOf,
+  isEmpty: chai.isEmpty,
+  isNotEmpty: chai.isNotEmpty,
+  isAbove: chai.isAbove,
+  isAtLeast: chai.isAtLeast,
+  isBelow: chai.isBelow,
+  isAtMost: chai.isAtMost,
+  notInclude: chai.notInclude,
+  deepInclude: chai.deepInclude,
+  notProperty: chai.notProperty,
+  includeMembers: chai.includeMembers,
+  sameMembers: chai.sameMembers,
+  sameDeepMembers: chai.sameDeepMembers
 }
 
 /**
